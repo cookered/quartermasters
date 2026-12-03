@@ -161,7 +161,7 @@
         <div class="d-grid gap-2 md:d-block">
             <button class="btn-solid" type="button" onclick="mode='checkout'; scan('CHECKOUT ITEM', checkout);">CHECKOUT ITEM</button>
             <button class="btn-solid" type="button" onclick="mode='checkin'; scan('CHECK IN ITEM', checkin);">CHECK IN ITEM</button>
-            <button class="btn-solid" type="button" onclick="mode='report'; scan('REPORT ITEM CONDITION', report, true);">REPORT ITEM CONDITION</button>
+            <button class="btn-solid" type="button" onclick="mode='report'; scan('REPORT ITEM DEFECTS', report, true);">REPORT ITEM DEFECTS</button>
             <button class="btn-solid" type="button" onclick="mode='edit'; edit();">EDIT DATABASE</button>
         </div>
         <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -175,7 +175,8 @@
         </script>
         </script>        
         <script>
-            var otpInput
+            var otpInput;
+            var bootstrapp;
             async function init() {
                 while (!window.bootstrapReady) {
                     await new Promise(resolve => setTimeout(resolve, 10));
@@ -409,7 +410,7 @@
                     $("#report-input").val("");
                     $("#report").bsDialog('hide');
                     $("#rpt").addClass("invisible");
-                    appendAlert("ITEM CONDITION REPORTED SUCCESSFULLY", "success", 3500);
+                    appendAlert("ITEM DEFECT REPORTED SUCCESSFULLY", "success", 3500);
                 });
             }
             async function edit() {
@@ -421,20 +422,71 @@
                     $("#edit-table").empty();
                     for (const thing of dta) {
                         $("#edit-table").append(`
-                            <tr>
+                            <tr data-id="${thing[0]}">
                                 <td class="align-middle">
-                                    <div class="d-flex gap-2">
-                                        <button type="button" class="btn-subtle theme-primary" aria-label="Edit row"><i class="bi bi-pencil"></i></button>
-                                        <button type="button" class="btn-subtle theme-danger" aria-label="Delete row"><i class="bi bi-trash"></i></button>
+                                    <div class="d-flex gap-2" data-id="${thing[0]}">
+                                        <button type="button" class="btn-subtle theme-primary edit-button" aria-label="Edit row"><i class="bi bi-pencil"></i></button>
+                                        <button type="button" class="btn-subtle theme-danger delete-button" aria-label="Delete row"><i class="bi bi-trash"></i></button>
                                     </div>
                                 </td>
                                 <td class="align-middle">${thing[0]}</td>
                                 <td class="align-middle">${thing[1]}</td>
                                 <td class="align-middle">${thing[2]}</td>
                                 <td class="align-middle fg-${thing[3] == "AVAILIBLE" ? "success":"danger"}">${thing[3]}</td>
-                                <td class="align-middle fg-${thing[4] ? "danger":"success"}">${thing[4] ? thing[4]:"N/A"}</td>
+                                <td class="align-middle fg-${thing[4] ? "danger":"success"}">${thing[4] ? thing[4]:"GOOD AS NEW"}</td>
                             </tr>
                         `);
+                        $(document).on('click', '.edit-button', function() {
+                            const idddd = String($(this).closest('[data-id]').attr('data-id')).trim().padStart(4, '0');
+                            if (!idddd) return;
+                            const roww = $('#edit-table').find(`tr[data-id="${CSS.escape(idddd)}"]`);
+                            const drow = dta.find(cook => String(cook[0]).trim().padStart(4, '0') === idddd);
+                            if (!drow) return;
+                            const newRow = `
+                                <td class="align-middle">
+                                    <div class="d-flex gap-2" data-id="${idddd}">
+                                        <button type="button" class="btn-subtle theme-primary save-button" aria-label="Save row"><i class="bi bi-check-square"></i></button>
+                                        <button type="button" class="btn-subtle theme-danger delete-button" aria-label="Delete row"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                </td>
+                                <td class="align-middle">
+                                    <div class="otp otp-connected" data-bs-otp>
+                                        <input type="text" value="${idddd}" class="otp-input" maxlength="4" aria-label="ID">
+                                    </div>
+                                </td>
+                                <td class="align-middle">
+                                    <input class="form-control" value="${drow[1]}">
+                                </td>
+                                <td class="align-middle">
+                                    <div class="combobox" data-bs-toggle="combobox" data-bs-name="location">
+                                        <input class="form-control combobox-input" value="${drow[2]}" placeholder="Choose a location...">
+                                    </div>
+                                    <div class="menu" aria-label="Locations">
+                                        <button class="menu-item${drow[2] === "FIREHOUSE" ? " selected" : ""}" type="button" data-bs-value="FIREHOUSE" aria-selected="${drow[2] === "FIREHOUSE"}">FIREHOUSE</button>
+                                        <button class="menu-item${drow[2] === "SHED" ? " selected" : ""}" type="button" data-bs-value="SHED" aria-selected="${drow[2] === "SHED"}">SHED</button>
+                                    </div>
+                                </td>
+                                <td class="align-middle">
+                                    <select class="form-control">
+                                        <option value="AVAILIBLE" ${drow[3] === "AVAILIBLE" ? "selected" : ""}>AVAILIBLE</option>
+                                        <option value="UNAVAILIBLE" ${drow[3] === "UNAVAILIBLE" ? "selected" : ""}>UNAVAILIBLE</option>
+                                    </select>
+                                </td>
+                                <td class="align-middle">
+                                    <textarea class="form-control">${drow[4]}</textarea>
+                                </td>
+                            `;
+                            roww.html(newRow);
+                            const otpElm = roww[0].querySelector('[data-bs-otp]');
+                            if (otpElm) {
+                                window.bootstrap.OtpInput.getOrCreateInstance(otpElm);
+                            }
+                            const comboElm = roww[0].querySelector('[data-bs-toggle="combobox"]');
+                            if (comboElm) {
+                                wondow.bootstrap.Combobox.getOrCreateInstance(comboElm);
+                            }
+                            
+                        });
                     }
                 }
             }
